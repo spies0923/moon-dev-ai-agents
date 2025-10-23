@@ -20,6 +20,9 @@ hyperliquid-python-sdk==0.20.0
 eth-account==0.11.0
 web3==6.20.1
 
+# MetaTrader5 (Windows only - for forex trading)
+MetaTrader5==5.0.4512  # Only available on Windows
+
 # ========== Data & Analysis ==========
 pandas==2.1.4
 numpy==1.26.2

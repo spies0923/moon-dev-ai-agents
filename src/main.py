@@ -22,16 +22,25 @@ from src.agents.strategy_agent import StrategyAgent
 from src.agents.copybot_agent import CopyBotAgent
 from src.agents.sentiment_agent import SentimentAgent
 
+# Import forex agent if available
+FOREX_AGENT_AVAILABLE = False
+try:
+    from src.agents.forex_agent import ForexAgent
+    FOREX_AGENT_AVAILABLE = True
+except ImportError:
+    pass  # Will show warning when trying to use it
+
 # Load environment variables
 load_dotenv()
 
 # Agent Configuration
 ACTIVE_AGENTS = {
     'risk': False,      # Risk management agent
-    'trading': False,   # LLM trading agent
+    'trading': False,   # LLM trading agent (crypto)
     'strategy': False,  # Strategy-based trading agent
     'copybot': False,   # CopyBot agent
     'sentiment': False, # Run sentiment_agent.py directly instead
+    'forex': False,     # Forex trading agent (requires MT5 on Windows)
     # whale_agent is run from whale_agent.py
     # Add more agents here as we build them:
     # 'portfolio': False,  # Future portfolio optimization agent
@@ -46,6 +55,19 @@ def run_agents():
         strategy_agent = StrategyAgent() if ACTIVE_AGENTS['strategy'] else None
         copybot_agent = CopyBotAgent() if ACTIVE_AGENTS['copybot'] else None
         sentiment_agent = SentimentAgent() if ACTIVE_AGENTS['sentiment'] else None
+
+        # Initialize forex agent if available and enabled
+        forex_agent = None
+        if ACTIVE_AGENTS['forex']:
+            if FOREX_AGENT_AVAILABLE:
+                try:
+                    forex_agent = ForexAgent()
+                    cprint("✅ Forex Agent initialized", "green")
+                except Exception as e:
+                    cprint(f"⚠️ Forex Agent initialization failed: {e}", "yellow")
+                    cprint("⚠️ Make sure MT5 is installed and running on Windows", "yellow")
+            else:
+                cprint("⚠️ Forex Agent enabled but not available (requires MT5 on Windows)", "yellow")
 
         while True:
             try:
@@ -76,6 +98,11 @@ def run_agents():
                 if sentiment_agent:
                     cprint("\n🎭 Running Sentiment Analysis...", "cyan")
                     sentiment_agent.run()
+
+                # Run Forex Analysis
+                if forex_agent:
+                    cprint("\n💱 Running Forex Trading Analysis...", "cyan")
+                    forex_agent.run_analysis_cycle()
 
                 # Sleep until next cycle
                 next_run = datetime.now() + timedelta(minutes=SLEEP_BETWEEN_RUNS_MINUTES)

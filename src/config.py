@@ -3,8 +3,12 @@
 Built with love by Moon Dev 🚀
 """
 
-# 🔄 Exchange Selection
-EXCHANGE = 'solana'  # Options: 'solana', 'hyperliquid'
+# 🔄 Market/Exchange Selection
+EXCHANGE = 'solana'  # Options: 'solana', 'hyperliquid' (legacy - use MARKET_MODE instead)
+MARKET_MODE = 'crypto'  # Options: 'crypto', 'forex', 'multi'
+# - 'crypto': Trade only crypto (Solana or HyperLiquid based on EXCHANGE)
+# - 'forex': Trade only forex pairs via MetaTrader5
+# - 'multi': Trade both crypto AND forex simultaneously
 
 # 💰 Trading Configuration
 USDC_ADDRESS = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"  # Never trade or close
@@ -28,21 +32,91 @@ tokens_to_trade = MONITORED_TOKENS  # Using the same list for trading
 HYPERLIQUID_SYMBOLS = ['BTC', 'ETH', 'SOL']  # Symbols to trade on HyperLiquid perps
 HYPERLIQUID_LEVERAGE = 5  # Default leverage for HyperLiquid trades (1-50)
 
-# 🔄 Exchange-Specific Token Lists
-# Use this to determine which tokens/symbols to trade based on active exchange
-def get_active_tokens():
-    """Returns the appropriate token/symbol list based on active exchange"""
-    if EXCHANGE == 'hyperliquid':
-        return HYPERLIQUID_SYMBOLS
-    else:
-        return MONITORED_TOKENS
+# 💱 Forex/MT5 Configuration
+FOREX_PAIRS = [
+    'EURUSD',  # Euro / US Dollar
+    'GBPUSD',  # British Pound / US Dollar
+    'USDJPY',  # US Dollar / Japanese Yen
+    'USDCHF',  # US Dollar / Swiss Franc
+    'AUDUSD',  # Australian Dollar / US Dollar
+    'USDCAD',  # US Dollar / Canadian Dollar
+    'NZDUSD',  # New Zealand Dollar / US Dollar
+    # Major crosses
+    'EURJPY',  # Euro / Japanese Yen
+    'GBPJPY',  # British Pound / Japanese Yen
+    'EURGBP',  # Euro / British Pound
+    'EURAUD',  # Euro / Australian Dollar
+    'EURCAD',  # Euro / Canadian Dollar
+    'GBPAUD',  # British Pound / Australian Dollar
+    'AUDCAD',  # Australian Dollar / Canadian Dollar
+    'AUDNZD',  # Australian Dollar / New Zealand Dollar
+]
 
-# Token to Exchange Mapping (for future hybrid trading)
-TOKEN_EXCHANGE_MAP = {
+# MT5 Trading Settings
+MT5_DEFAULT_LOT_SIZE = 0.01  # Default position size (agents can override)
+MT5_MAX_LOT_SIZE = 1.0  # Maximum position size per trade
+MT5_DEFAULT_SL_PIPS = 50  # Default stop loss in pips (agents can override)
+MT5_DEFAULT_TP_PIPS = 100  # Default take profit in pips (agents can override)
+MT5_RISK_PER_TRADE_PCT = 1.0  # Risk 1% of account per trade (agents can override)
+MT5_MAX_SPREAD_PIPS = 5  # Maximum acceptable spread in pips
+MT5_TRADING_SESSIONS = {
+    'asian': (0, 9),     # 00:00 - 09:00 UTC
+    'london': (8, 17),   # 08:00 - 17:00 UTC
+    'newyork': (13, 22), # 13:00 - 22:00 UTC
+}
+
+# MT5 Connection Settings (optional - uses existing terminal login if not set)
+MT5_LOGIN = None  # Set to account number if needed, or None to use terminal
+MT5_PASSWORD = None  # Set to password if needed, or None to use terminal
+MT5_SERVER = None  # Set to broker server if needed, or None to use terminal
+
+# 🔄 Exchange-Specific Token Lists
+# Use this to determine which tokens/symbols to trade based on active exchange/market
+def get_active_tokens():
+    """Returns the appropriate token/symbol list based on active market mode"""
+    if MARKET_MODE == 'forex':
+        return FOREX_PAIRS
+    elif MARKET_MODE == 'multi':
+        # Return all: crypto + forex
+        tokens = []
+        if EXCHANGE == 'hyperliquid':
+            tokens.extend(HYPERLIQUID_SYMBOLS)
+        else:
+            tokens.extend(MONITORED_TOKENS)
+        tokens.extend(FOREX_PAIRS)
+        return tokens
+    else:  # MARKET_MODE == 'crypto'
+        if EXCHANGE == 'hyperliquid':
+            return HYPERLIQUID_SYMBOLS
+        else:
+            return MONITORED_TOKENS
+
+# Symbol to Broker Mapping (for multi-asset trading)
+SYMBOL_BROKER_MAP = {
+    # Crypto futures
     'BTC': 'hyperliquid',
     'ETH': 'hyperliquid',
     'SOL': 'hyperliquid',
-    # All other tokens default to Solana
+    'AVAX': 'hyperliquid',
+    'ARB': 'hyperliquid',
+    'OP': 'hyperliquid',
+    # Forex pairs (6-char pairs)
+    'EURUSD': 'mt5',
+    'GBPUSD': 'mt5',
+    'USDJPY': 'mt5',
+    'USDCHF': 'mt5',
+    'AUDUSD': 'mt5',
+    'USDCAD': 'mt5',
+    'NZDUSD': 'mt5',
+    'EURJPY': 'mt5',
+    'GBPJPY': 'mt5',
+    'EURGBP': 'mt5',
+    'EURAUD': 'mt5',
+    'EURCAD': 'mt5',
+    'GBPAUD': 'mt5',
+    'AUDCAD': 'mt5',
+    'AUDNZD': 'mt5',
+    # All other long addresses default to Solana
 }
 
 # Token and wallet settings
